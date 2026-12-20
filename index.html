@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workout log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f4,#0c0c0e);--card:light-dark(#ffffff,#1a1a1d);--ink:light-dark(#111113,#f2f2f4);--mute:light-dark(#6c6c73,#9a9aa2);
+--line:light-dark(#e6e6ea,#2a2a2f);--field:light-dark(#f2f2f4,#26262a);--acc:#e0251b;--up:light-dark(#0f8a43,#3ccf7a);
+--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;font-feature-settings:"tnum"}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.in{max-width:560px;margin:0 auto;padding-left:max(14px,var(--sl));padding-right:max(14px,var(--sr))}
+/* header */
+header{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-top:calc(var(--st) + 8px);border-bottom:1px solid var(--line)}
+.nav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px}
+.arr{width:48px;height:48px;border-radius:14px;background:var(--card);font-size:26px;line-height:1;display:grid;place-items:center}
+.arr:disabled{opacity:.3;cursor:default}
+.day{text-align:center}
+.day h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.day p{margin:0;color:var(--mute);font-size:14px}
+.day p b{color:var(--acc);font-weight:600}
+.loc{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:14px;padding:4px;margin-top:10px}
+.loc button{height:42px;border-radius:11px;font-weight:700;font-size:16px;color:var(--mute)}
+.loc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:root[data-mode=low]{--acc:light-dark(#1765d6,#4f8fff)}
+/* upper / lower tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);padding:6px max(12px,var(--sr)) calc(var(--sb) + 6px) max(12px,var(--sl));transition:transform .2s}
+.tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{height:52px;border-radius:14px;font-size:17px;font-weight:700;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px}
+.tabs button::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.35}
+.tabs button[data-split=up][aria-pressed=true]{background:#e0251b;color:#fff}
+.tabs button[data-split=low][aria-pressed=true]{background:light-dark(#1765d6,#2f74e6);color:#fff}
+.tabs button[aria-pressed=true]::before{opacity:1}
+body.typing .tabs{transform:translateY(110%)}
+.strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:10px 0 12px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;scroll-snap-align:center;min-width:54px;height:52px;border-radius:14px;background:var(--card);display:grid;place-items:center;align-content:center;gap:1px;padding:0 8px}
+.strip small{font-size:11px;color:var(--mute);font-weight:600;line-height:1}
+.strip b{font-size:16px;font-weight:700;line-height:1.1}
+.strip button.on{background:var(--ink);color:var(--bg)}.strip button.on small{color:inherit;opacity:.7}
+.strip button.t b{color:var(--acc)}.strip button.on.t b{color:inherit}
+/* list */
+main{padding-top:14px;padding-bottom:calc(var(--sb) + 100px);touch-action:pan-y}
+.card{background:var(--card);border-radius:20px;overflow:hidden}
+.ex{padding:12px 14px 14px 16px;border-bottom:1px solid var(--line)}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.set{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr);align-items:center;gap:4px}
+.set>span{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--mute)}
+.set>b{color:var(--mute);font-weight:600;font-size:15px}
+.ex:last-child{border:0}
+.nm{text-align:left;padding:2px 0;display:grid;gap:1px;width:100%;min-height:44px;align-content:center}
+.nm b{font-size:17px;font-weight:600;line-height:1.2}
+.nm small{font-size:13px;color:var(--mute);line-height:1.3}
+.cell{position:relative}
+.cell input{width:100%;height:50px;border:2px solid transparent;border-radius:13px;background:var(--field);text-align:center;font-size:19px;font-weight:700;padding:0 4px}
+.cell input[data-f=w]{padding-right:20px}
+.cell input::placeholder{color:var(--mute);opacity:.6;font-weight:500;font-size:15px}
+.cell input:placeholder-shown+i{display:none}
+.cell input:focus{outline:none;border-color:var(--ink);background:var(--card)}
+.cell input.bad{border-color:var(--acc)}
+.cell i{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--mute);pointer-events:none}
+.cell input.up{color:var(--up)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute);font-size:13px;padding:14px 4px}
+.lnk{min-height:44px;padding:0 6px;font-weight:600;color:var(--ink);text-decoration:underline;font-size:14px}
+#status{min-height:18px}
+/* dialogs */
+dialog{border:0;border-radius:22px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 20px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dh{position:sticky;top:0;background:var(--card);display:flex;justify-content:space-between;align-items:center;padding:16px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:22px;font-weight:800}
+.x{width:44px;height:44px;border-radius:12px;background:var(--field);font-size:18px}
+.db{padding:8px 20px 20px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:8px;align-items:center;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);min-height:52px}
+.hrow span:not(:first-child){text-align:right;font-weight:700;font-size:17px}
+.hrow small{color:var(--mute);font-size:13px}
+.hrow.hd{color:var(--mute);font-size:13px;font-weight:600;min-height:0;padding:8px 0}
+.hrow.hd span{font-weight:600!important;font-size:13px!important}
+.best{display:flex;gap:16px;padding:12px 0 4px;color:var(--mute);font-size:14px}
+.best b{display:block;color:var(--ink);font-size:24px;font-weight:800}
+.muted{color:var(--mute)}
+textarea{width:100%;border:1.5px solid var(--line);background:var(--field);border-radius:12px;padding:10px;font-size:16px;margin:8px 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--field);font-weight:600}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(var(--sb) + 80px);z-index:9;margin:0 auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;font-weight:500;transform:translateY(20px);opacity:0;visibility:hidden;transition:.2s}
+#toast.on{transform:none;opacity:1;visibility:visible}
+main.slideL{animation:sl .22s ease}main.slideR{animation:sr .22s ease}
+@keyframes sl{from{opacity:.2;transform:translateX(24px)}}@keyframes sr{from{opacity:.2;transform:translateX(-24px)}}
+@media(max-width:370px){.ex{padding-left:12px;padding-right:12px}.sets{gap:8px}.cell input{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="in">
+  <div class="nav">
+   <button class="arr" id="prev" aria-label="Previous day">‹</button>
+   <div class="day"><h1 id="dTitle">Today</h1><p id="dSub">Loading…</p></div>
+   <button class="arr" id="next" aria-label="Next day">›</button>
+  </div>
+  <div class="loc" id="loc" role="group" aria-label="Gym"><button data-loc="Otthon" aria-pressed="false">Otthon</button><button data-loc="Pest" aria-pressed="false">Pest</button></div>
+  <div class="strip" id="strip" aria-label="Training days"></div>
+ </div>
+</header>
+<main id="main"><div class="in">
+ <div class="card">
+  <div id="list"></div>
+ </div>
+ <div class="foot"><span id="status"></span><button class="lnk" id="openData">Backup</button></div>
+</div></main>
+
+<dialog id="hist"><div class="dh"><h2 id="hTitle">History</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="db" id="hBody"></div></dialog>
+<dialog id="dlg"><div class="dh"><h2>Your data</h2><button class="x" data-close aria-label="Close">✕</button></div>
+ <div class="db"><p class="muted" id="storeNote"></p><p class="muted">Copy all your sets as text, or paste a backup to restore it.</p>
+ <div class="btns"><button id="copyData">Copy backup</button></div>
+ <textarea id="importText" rows="4" placeholder="Paste a backup here" aria-label="Backup text"></textarea>
+ <div class="btns"><button id="importBtn">Restore</button></div></div></dialog>
+<nav class="tabs" id="split" aria-label="Workout"><div><button data-split="up" aria-pressed="true">Upper body</button><button data-split="low" aria-pressed="false">Lower body</button></div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UP=[['e1','Lehúzás'],['e2','Másik hátgép'],['e3','Upper back'],['e4','Upper chest'],['e5','Tárogatás'],['e6','Shoulder press'],['e7','Oldalemelés'],['e8','Bicepsz'],['e9','Tricepsz'],['e10','Has']];
+const LOW=[['l1','Pendulum'],['l2','Comfeszítő'],['l3','Hajlító'],['l4','Adduktor'],['l5','Vádli'],['l6','Has']];
+const ALL=[...UP,...LOW],SPLITS={up:UP,low:LOW},SK='workout-log.split';
+let split='up';try{if(localStorage.getItem(SK)==='low')split='low'}catch(e){}
+let EX=SPLITS[split];document.documentElement.dataset.mode=split;
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseK=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const shift=(k,n)=>{const d=parseK(k);d.setDate(d.getDate()+n);return key(d)};
+const today=()=>key(new Date());
+const NF=new Intl.NumberFormat(undefined,{maximumFractionDigits:2});
+const fw=w=>w==null?'':NF.format(w);
+const parseNum=s=>{s=String(s).trim().replace(/\s/g,'').replace(',','.');if(s==='')return null;const v=Number(s);return isFinite(v)?v:NaN};
+const isW=v=>typeof v==='number'&&isFinite(v);
+
+let docs={},col=null,local=false,ready=false,sel=today();
+const LS='workout-log.v1',q={},busy={},timers={};
+
+/* ---------- storage ---------- */
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(docs))}catch(e){}}
+function status(){const p=Object.keys(timers).length+Object.keys(q).length+Object.values(busy).filter(Boolean).length;
+ $('#status').textContent=!ready?'Loading your log…':local?'Saved on this phone only':p?'Saving…':'All changes saved'}
+function put(id,data){if(data)docs[id]=data;else delete docs[id];
+ if(local){saveLocal();status();return}if(!col)return;q[id]={data};pump(id)}
+function putLater(id,data){docs[id]=data;clearTimeout(timers[id]);timers[id]=setTimeout(()=>{delete timers[id];put(id,docs[id])},500);status()}
+function flush(){for(const id in timers){clearTimeout(timers[id]);delete timers[id];put(id,docs[id])}}
+async function pump(id){if(busy[id])return;busy[id]=1;status();
+ while(q[id]){const{data}=q[id];delete q[id];const ref=col.doc(id);
+  for(let a=0;a<2;a++){try{data?await ref.set(data):await ref.delete();break}
+   catch(e){if(e?.code==='unavailable'&&!a){await new Promise(r=>setTimeout(r,700+Math.random()*800));continue}
+    toast('Couldn’t save — check your connection, then type the weight again.');break}}}
+ busy[id]=0;status()}
+function onSnap(snap){const next={};for(const d of snap.docs)next[d.id]={...d.data()};
+ for(const id in docs)if(q[id]||busy[id]||timers[id])next[id]=docs[id];
+ docs=next;if(!snap.metadata.fromCache){if(!ready)autoSplit(sel);ready=true}render()}
+async function connect(){if(!window.claude){goLocal();try{navigator.storage?.persist?.()}catch(e){}return}const slow=setTimeout(()=>{if(!ready)$('#status').textContent='Still connecting to your saved log…'},10000);
+ try{const db=await claude.use('db');const user=db&&await claude.use('user');const uid=user&&await user.id();
+  if(!db||!uid){clearTimeout(slow);goLocal();return}
+  col=db.collection('data/users/'+uid);
+  col.onSnapshot(s=>{clearTimeout(slow);onSnap(s)},()=>{clearTimeout(slow);ready=true;render();$('#status').textContent='Couldn’t reach your saved log — changes may not be saved.'});
+ }catch(e){clearTimeout(slow);goLocal()}}
+function goLocal(){local=true;try{docs=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){docs={}}ready=true;autoSplit(sel);render()}
+
+/* ---------- data: one doc per day {kind:'day',d,w:{e1:[kg1,kg2]},r:{e1:[reps1,reps2]}}; older per-exercise sets are read too ---------- */
+function legacy(k){const o={};for(const[id]of UP){const s=(docs[id]?.sets||[]).filter(x=>x.d===k).sort((a,b)=>a.t-b.t);if(s.length)o[id]={w:[s[0]?.w??null,s[1]?.w??null],r:[s[0]?.r??null,s[1]?.r??null]}}return o}
+const isR=v=>Number.isInteger(v)&&v>0;
+function get(k,e){const D=docs['d-'+k],l=legacy(k)[e],dw=D?.w?.[e],dr=D?.r?.[e];
+ const W=Array.isArray(dw)?dw:l?.w,R=Array.isArray(dr)?dr:Array.isArray(dw)?null:l?.r;
+ return[0,1].map(i=>({w:isW(W?.[i])?W[i]:null,r:isR(R?.[i])?R[i]:null}))}
+const has=(k,e)=>get(k,e).some(s=>s.w!=null||s.r!=null);
+function days(){const s=new Set();for(const id in docs){if(id.startsWith('d-'))s.add(id.slice(2));for(const x of docs[id]?.sets||[])s.add(x.d)}
+ return[...s].filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&ALL.some(([e])=>has(k,e))).sort()}
+const splitDays=(sp=split)=>days().filter(k=>SPLITS[sp].some(([e])=>has(k,e)));
+const hasSplit=(k,sp)=>SPLITS[sp].some(([e])=>has(k,e));
+const LOCS=['Otthon','Pest'];
+const dayLoc=k=>{const l=docs['d-'+k]?.loc;return LOCS.includes(l)?l:null};
+function curLoc(k=sel){const own=dayLoc(k);if(own)return own;let best=null,any=null;
+ for(const id in docs){if(!id.startsWith('d-'))continue;const d=id.slice(2),l=dayLoc(d);if(!l)continue;if(d<=k&&(!best||d>best[0]))best=[d,l];if(!any||d>any[0])any=[d,l]}
+ return(best||any||[0,'Otthon'])[1]}
+const sameLoc=(k,loc)=>{const l=dayLoc(k);return!l||l===loc};
+function prevFor(k,e){const loc=curLoc(k),ds=days();for(let i=ds.length-1;i>=0;i--)if(ds[i]<k&&has(ds[i],e)&&sameLoc(ds[i],loc))return ds[i];return null}
+function dayDoc(k){const w={},r={};for(const[x]of ALL){if(!has(k,x))continue;const g=get(k,x);w[x]=g.map(s=>s.w);r[x]=g.map(s=>s.r)}return{kind:'day',d:k,loc:curLoc(k),w,r}}
+function setLoc(l){if(!ready){toast('Still loading your log — one moment.');return}if(!LOCS.includes(l)||dayLoc(sel)===l)return;flush();
+ putLater('d-'+sel,{...dayDoc(sel),loc:l});render()}
+function save(k,e,i,patch){const w={},r={};for(const[x]of ALL){if(x!==e&&!has(k,x))continue;const g=get(k,x);w[x]=g.map(s=>s.w);r[x]=g.map(s=>s.r)}
+ if(!w[e]){w[e]=[null,null];r[e]=[null,null]}
+ if('w'in patch)w[e][i]=patch.w;if('r'in patch)r[e][i]=patch.r;
+ putLater('d-'+k,{kind:'day',d:k,loc:curLoc(k),w,r});renderMeta()}
+const fs=s=>s.w!=null&&s.r!=null?`${fw(s.w)}×${s.r}`:s.w!=null?`${fw(s.w)} kg`:s.r!=null?`${s.r} reps`:'–';
+function topSet(ss){let b=null;for(const s of ss)if(s.w!=null&&(!b||s.w>b.w||(s.w===b.w&&(s.r||0)>(b.r||0))))b=s;return b}
+
+/* ---------- toast ---------- */
+let tt;function toast(m){$('#toast').textContent=m;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),3500)}
+
+/* ---------- render ---------- */
+function label(k){const t=today();if(k===t)return'Today';if(k===shift(t,-1))return'Yesterday';return parseK(k).toLocaleDateString(undefined,{weekday:'long'})}
+function shortD(k){return parseK(k).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function buildList(){$('#list').innerHTML=EX.map(([e,n])=>`<div class="ex" data-e="${e}">
+ <button class="nm" data-hist="${e}" aria-label="${esc(n)} history"><b>${esc(n)}</b><small id="h-${e}">&nbsp;</small></button>
+ <div class="sets">${[0,1].map(i=>`<div class="set"><span>Set ${i+1}</span>
+  <label class="cell"><input id="w-${e}-${i}" data-e="${e}" data-i="${i}" data-f="w" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="kg" aria-label="${esc(n)} set ${i+1}, kg"><i>kg</i></label>
+  <b aria-hidden="true">×</b>
+  <label class="cell"><input id="r-${e}-${i}" data-e="${e}" data-i="${i}" data-f="r" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="reps" aria-label="${esc(n)} set ${i+1}, reps"></label></div>`).join('')}</div></div>`).join('')}
+function fieldVal(e,i,f){const s=get(sel,e)[i];return f==='w'?fw(s.w):s.r==null?'':String(s.r)}
+function renderValues(){for(const[e]of EX){const v=get(sel,e),p=prevFor(sel,e),pv=p&&get(p,e),pb=pv&&topSet(pv);
+  for(const i of[0,1])for(const f of['w','r']){const el=$(`#${f}-${e}-${i}`);if(document.activeElement!==el){el.value=fieldVal(e,i,f);el.classList.remove('bad')}}
+  for(const i of[0,1]){const s=v[i];$(`#w-${e}-${i}`).classList.toggle('up',!!pb&&s.w!=null&&s.w>pb.w);$(`#r-${e}-${i}`).classList.toggle('up',!!pb&&s.w!=null&&s.w===pb.w&&s.r!=null&&pb.r!=null&&s.r>pb.r)}
+  $('#h-'+e).textContent=p?`${p===shift(sel,-1)?'Yesterday':shortD(p)}: ${pv.filter(s=>s.w!=null||s.r!=null).map(fs).join(' · ')}`:ready?'No earlier sets':'\u00a0'}}
+function renderMeta(){const t=today();
+ $('#dTitle').textContent=label(sel);
+ const n=EX.filter(([e])=>has(sel,e)).length;
+ $('#dSub').innerHTML=`${esc(parseK(sel).toLocaleDateString(undefined,{day:'numeric',month:'long',year:parseK(sel).getFullYear()===new Date().getFullYear()?undefined:'numeric'}))}${n?` · <b>${n} exercise${n>1?'s':''}</b>`:''}`;
+ $('#next').disabled=sel>=t;
+ const ds=new Set(splitDays());ds.add(t);ds.add(sel);const list=[...ds].sort();
+ const strip=$('#strip'),sl=strip.scrollLeft;
+ document.querySelectorAll('#split button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.split===split));
+ const cl=curLoc();document.querySelectorAll('#loc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.loc===cl));
+ strip.innerHTML=list.map(k=>{const d=parseK(k);return`<button class="${k===sel?'on':''}${k===t?' t':''}" data-k="${k}" aria-label="${d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}" ${k===sel?'aria-current="date"':''}><small>${esc(d.toLocaleDateString(undefined,{weekday:'short'}))}${dayLoc(k)&&EX.some(([e])=>has(k,e))?' · '+esc(dayLoc(k)):''}</small><b>${esc(d.toLocaleDateString(undefined,{day:'numeric',month:'numeric'}))}</b></button>`}).join('');
+ strip.scrollLeft=sl;const on=strip.querySelector('.on');if(on){const r=on.offsetLeft-strip.clientWidth/2+on.offsetWidth/2;if(Math.abs(strip.scrollLeft-r)>strip.clientWidth/2-40)strip.scrollLeft=r}
+ status()}
+function render(){renderMeta();renderValues();if($('#hist').open)renderHist()}
+function setSplit(sp,anim){if(!SPLITS[sp]||sp===split)return false;flush();split=sp;EX=SPLITS[sp];document.documentElement.dataset.mode=sp;try{localStorage.setItem(SK,sp)}catch(e){}
+ buildList();if(anim){const m=$('#main');m.classList.remove('slideL','slideR');void m.offsetWidth;m.classList.add(sp==='low'?'slideL':'slideR')}return true}
+/* a day trained with only the other split opens in that split */
+function autoSplit(k){const o=split==='up'?'low':'up';if(!hasSplit(k,split)&&hasSplit(k,o))setSplit(o)}
+function go(k,dir){if(!k||k>today()||k===sel)return;flush();sel=k;autoSplit(k);const m=$('#main');m.classList.remove('slideL','slideR');void m.offsetWidth;if(dir)m.classList.add(dir>0?'slideL':'slideR');render()}
+
+/* ---------- history sheet ---------- */
+let hE=null;
+function renderHist(){const n=ALL.find(x=>x[0]===hE)?.[1]||'',loc=curLoc();$('#hTitle').textContent=`${n} · ${loc}`;
+ const ds=days().filter(k=>has(k,hE)&&sameLoc(k,loc)).reverse();let best=null,bestK=null;for(const k of ds){const t=topSet(get(k,hE));if(t&&(!best||t.w>best.w||(t.w===best.w&&(t.r||0)>(best.r||0)))){best=t;bestK=k}}
+ $('#hBody').innerHTML=ds.length?`<div class="best">${best?`<div><b>${esc(fw(best.w))} kg${best.r?` × ${best.r}`:''}</b>best · ${esc(shortD(bestK))}</div>`:''}<div><b>${ds.length}</b>day${ds.length>1?'s':''} logged</div></div>
+ <div class="hrow hd"><span>Day</span><span>Set 1</span><span>Set 2</span></div>`+ds.map(k=>{const v=get(k,hE);return`<button class="hrow" data-go="${k}"><span>${esc(label(k)==='Today'||label(k)==='Yesterday'?label(k):shortD(k))}<br><small>${esc(parseK(k).toLocaleDateString(undefined,{weekday:'long'}))}</small></span><span>${esc(fs(v[0]))}</span><span>${esc(fs(v[1]))}</span></button>`}).join('')
+ :`<p class="muted">Nothing logged for this exercise at ${esc(loc)} yet.</p>`}
+
+/* ---------- events ---------- */
+buildList();
+function parseW(t){const v=parseNum(String(t).replace(/kg/i,''));return Number.isNaN(v)||(v!=null&&(v<0||v>1000))?NaN:v==null?null:Math.round(v*100)/100}
+function parseR(t){t=String(t).trim();if(t==='')return null;const v=Number(t);return Number.isInteger(v)&&v>0&&v<1000?v:NaN}
+$('#list').addEventListener('input',e=>{const el=e.target;if(!el.dataset.e)return;if(!ready){toast('Still loading your log — one moment.');return}
+ const{e:ex,f}=el.dataset,i=+el.dataset.i;
+ if(f==='w'){const m=el.value.match(/^\s*([\d.,]*)\s*(?:kg)?\s*[x×*]\s*(\d*)\s*$/i);
+  if(m){const w=parseW(m[1]),r=parseR(m[2]);if(Number.isNaN(w)||Number.isNaN(r)){el.classList.add('bad');return}
+   el.classList.remove('bad');save(sel,ex,i,m[2]?{w,r}:{w});if(m[2])$(`#r-${ex}-${i}`).value=String(r);return}
+  const w=parseW(el.value);if(Number.isNaN(w)){el.classList.add('bad');return}el.classList.remove('bad');save(sel,ex,i,{w});return}
+ const r=parseR(el.value);if(Number.isNaN(r)){el.classList.add('bad');return}el.classList.remove('bad');save(sel,ex,i,{r})});
+$('#list').addEventListener('focusout',e=>{const el=e.target;if(!el.dataset?.e)return;
+ if(el.classList.contains('bad')){toast(el.dataset.f==='w'?'That weight wasn’t saved — type it like 42.5 or 42.5x8':'Reps must be a whole number, like 8');el.classList.remove('bad')}
+ el.value=fieldVal(el.dataset.e,+el.dataset.i,el.dataset.f);flush();renderValues()});
+$('#list').addEventListener('focusin',e=>{if(e.target.dataset?.e)document.body.classList.add('typing')});
+$('#list').addEventListener('focusout',e=>{if(!e.relatedTarget?.dataset?.e)document.body.classList.remove('typing')});
+$('#list').addEventListener('focusin',e=>{const el=e.target;if(!el.dataset?.e||!el.value)return;const v=el.value;setTimeout(()=>{if(el.value===v&&document.activeElement===el)el.select()},0)});
+$('#list').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset?.e)return;e.preventDefault();
+ const all=[...document.querySelectorAll('#list input')],i=all.indexOf(e.target);(all[i+1]||e.target).focus();if(!all[i+1])e.target.blur()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-close')){b.closest('dialog').close();return}
+ if(b.dataset.split){if(setSplit(b.dataset.split,1))render();return}
+ if(b.dataset.loc){setLoc(b.dataset.loc);return}
+ if(b.dataset.k){go(b.dataset.k,b.dataset.k>sel?1:-1);return}
+ if(b.dataset.hist){hE=b.dataset.hist;renderHist();$('#hist').showModal();return}
+ if(b.dataset.go){$('#hist').close();go(b.dataset.go,b.dataset.go>sel?1:-1);return}});
+$('#prev').addEventListener('click',()=>go(shift(sel,-1),-1));
+$('#next').addEventListener('click',()=>go(shift(sel,1),1));
+$('#dTitle').addEventListener('click',()=>go(today(),1));
+/* swipe between days */
+let sx=null,sy=0;
+$('#main').addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+$('#main').addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
+ if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)go(shift(sel,dx<0?1:-1),dx<0?1:-1)},{passive:true});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,dialog'))return;if(e.key==='ArrowLeft')go(shift(sel,-1),-1);if(e.key==='ArrowRight')go(shift(sel,1),1)});
+/* backup */
+$('#openData').addEventListener('click',()=>{$('#storeNote').textContent=local?'Your sets are saved in this app on this phone. Copy a backup now and then and keep it somewhere safe (Notes works) — if the app is deleted, its data goes with it.':'Your sets are saved privately to your Claude account, so they’re there on any device. Nobody else who opens this page can see them.';$('#dlg').showModal()});
+$('#copyData').addEventListener('click',async()=>{flush();const txt=JSON.stringify({app:'workout-log',v:3,docs});
+ try{await navigator.clipboard.writeText(txt);toast('Backup copied')}catch(e){$('#importText').value=txt;$('#importText').select();toast('Select the text in the box and copy it')}});
+$('#importBtn').addEventListener('click',()=>{if(!ready)return;try{const o=JSON.parse($('#importText').value),d=o.docs||o;let n=0;
+ for(const[id,v]of Object.entries(d)){if(!v||typeof v!=='object')continue;
+  if(/^d-\d{4}-\d\d-\d\d$/.test(id)&&v.w&&typeof v.w==='object'){const w={},r={};for(const[e]of ALL){const a=v.w[e],b=v.r?.[e];if(Array.isArray(a)){w[e]=[isW(a[0])?a[0]:null,isW(a[1])?a[1]:null];r[e]=Array.isArray(b)?[isR(b[0])?b[0]:null,isR(b[1])?b[1]:null]:[null,null]}}
+   put(id,{kind:'day',d:id.slice(2),...(LOCS.includes(v.loc)?{loc:v.loc}:{}),w,r});n++}
+  else if(UP.some(x=>x[0]===id)&&Array.isArray(v.sets)){const have=new Set((docs[id]?.sets||[]).map(s=>s.i));
+   const add=v.sets.filter(s=>s&&typeof s.i==='string'&&!have.has(s.i)&&/^\d{4}-\d\d-\d\d$/.test(s.d)&&isW(s.w)&&isFinite(s.t));
+   if(add.length){put(id,{kind:'ex',...(docs[id]||{}),sets:[...(docs[id]?.sets||[]),...add]});n++}}}
+ render();toast(n?'Backup restored':'Nothing to restore in that text');$('#importText').value=''}catch(e){toast('That doesn’t look like a backup')}});
+addEventListener('pagehide',flush);
+let lastDay=today();
+function dayCheck(){const t=today();if(t===lastDay){if(sel>t)go(t);return}const was=lastDay;lastDay=t;if(sel===was||sel>t)go(t,1);else render()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else dayCheck()});
+setInterval(dayCheck,30000);
+addEventListener('claude:export',e=>e.detail.setRows('#list',days().flatMap(k=>ALL.filter(([x])=>has(k,x)).map(([x,n])=>{const v=get(k,x);return{Day:k,Gym:dayLoc(k)||'',Workout:x[0]==='l'?'Lower':'Upper',Exercise:n,'Set 1':fs(v[0]),'Set 2':fs(v[1])}}))));
+
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({sel,split}));
+function start(s){if(s?.sel&&/^\d{4}-\d\d-\d\d$/.test(s.sel)&&s.sel<=today())sel=s.sel;if(SPLITS[s?.split])setSplit(s.split);render();connect()}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
