@@ -18,7 +18,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f2f4,#0c0c0e);--card:light-dark(#ffffff,#1a1a1d);--ink:light-dark(#111113,#f2f2f4);--mute:light-dark(#6c6c73,#9a9aa2);
---line:light-dark(#e6e6ea,#2a2a2f);--field:light-dark(#f2f2f4,#26262a);--acc:#e0251b;--up:light-dark(#0f8a43,#3ccf7a);
+--line:light-dark(#e6e6ea,#2a2a2f);--field:light-dark(#f2f2f4,#26262a);--red:#ff2b1c;--blue:#1e6bff;--acc:var(--red);--up:light-dark(#0f8a43,#3ccf7a);
 --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -40,14 +40,14 @@ header{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--bg) 92
 .loc{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:14px;padding:4px;margin-top:10px}
 .loc button{height:42px;border-radius:11px;font-weight:700;font-size:16px;color:var(--mute)}
 .loc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-:root[data-mode=low]{--acc:light-dark(#1765d6,#4f8fff)}
+:root[data-mode=low]{--acc:var(--blue)}
 /* upper / lower tab bar */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);padding:6px max(12px,var(--sr)) calc(var(--sb) + 6px) max(12px,var(--sl));transition:transform .2s}
 .tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tabs button{height:52px;border-radius:14px;font-size:17px;font-weight:700;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px}
 .tabs button::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.35}
-.tabs button[data-split=up][aria-pressed=true]{background:#e0251b;color:#fff}
-.tabs button[data-split=low][aria-pressed=true]{background:light-dark(#1765d6,#2f74e6);color:#fff}
+.tabs button[data-split=up][aria-pressed=true]{background:var(--red);color:#fff}
+.tabs button[data-split=low][aria-pressed=true]{background:var(--blue);color:#fff}
 .tabs button[aria-pressed=true]::before{opacity:1}
 body.typing .tabs{transform:translateY(110%)}
 .strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:10px 0 12px;scrollbar-width:none}
@@ -56,12 +56,11 @@ body.typing .tabs{transform:translateY(110%)}
 .strip small{font-size:11px;color:var(--mute);font-weight:600;line-height:1}
 .strip b{font-size:16px;font-weight:700;line-height:1.1}
 .strip button.on{background:var(--ink);color:var(--bg)}.strip button.on small{color:inherit;opacity:.75}
-.strip button[data-sp=up]{background:color-mix(in srgb,#e0251b 16%,var(--card))}
-.strip button[data-sp=low]{background:color-mix(in srgb,#1765d6 16%,var(--card))}
-.strip button[data-sp=both]{background:linear-gradient(135deg,color-mix(in srgb,#e0251b 16%,var(--card)) 50%,color-mix(in srgb,#1765d6 16%,var(--card)) 50%)}
-.strip button.on[data-sp=up]{background:#e0251b;color:#fff}
-.strip button.on[data-sp=low]{background:#1765d6;color:#fff}
-.strip button.on[data-sp=both]{background:linear-gradient(135deg,#e0251b 50%,#1765d6 50%);color:#fff}
+.strip button[data-sp]{color:#fff}.strip button[data-sp] small{color:#fff;opacity:.85}
+.strip button[data-sp=up]{background:var(--red)}
+.strip button[data-sp=low]{background:var(--blue)}
+.strip button[data-sp=both]{background:linear-gradient(135deg,var(--red) 50%,var(--blue) 50%)}
+.strip button.on[data-sp]{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px var(--bg)}.strip button.on[data-sp] small{opacity:1}
 .strip button.t small{font-weight:800;color:var(--ink)}.strip button.on.t small{color:inherit}
 /* list */
 main{padding-top:14px;padding-bottom:calc(var(--sb) + 100px);touch-action:pan-y}
@@ -245,7 +244,8 @@ function renderMeta(){const t=today();
  const strip=$('#strip'),sl=strip.scrollLeft;
  document.querySelectorAll('#split button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.split===split));
  const cl=curLoc();document.querySelectorAll('#loc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.loc===cl));
- strip.innerHTML=list.map(k=>{const d=parseK(k),sp=spOf(k),wl=sp==='both'?'Upper and lower':sp==='up'?'Upper':sp==='low'?'Lower':'';
+ strip.innerHTML=list.map(k=>{let d=parseK(k),sp=spOf(k),wl=sp==='both'?'Upper and lower':sp==='up'?'Upper':sp==='low'?'Lower':'';
+  if(!sp&&k===sel)sp=split;
   return`<button class="${k===sel?'on':''}${k===t?' t':''}" data-k="${k}" ${sp?`data-sp="${sp}"`:''} aria-label="${d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}${wl?', '+wl:''}${sp&&dayLoc(k)?', '+esc(dayLoc(k)):''}" ${k===sel?'aria-current="date"':''}><small>${k===t?'Today':esc(d.toLocaleDateString(undefined,{weekday:'short'}))}${sp&&dayLoc(k)?' · '+esc(dayLoc(k)):''}</small><b>${esc(d.toLocaleDateString(undefined,{day:'numeric',month:'numeric'}))}</b></button>`}).join('');
  strip.scrollLeft=sl;const on=strip.querySelector('.on');if(on){const r=on.offsetLeft-strip.clientWidth/2+on.offsetWidth/2;if(Math.abs(strip.scrollLeft-r)>strip.clientWidth/2-40)strip.scrollLeft=r}
  status()}
